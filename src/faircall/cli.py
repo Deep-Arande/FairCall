@@ -69,13 +69,99 @@ def validate(
 def run(
     agent: str = typer.Option(..., help="Path to configs/agents/<id>.yaml"),
     scenarios: str = typer.Option(..., help="seeds | build | heldout | <path>"),
-    runs: int = typer.Option(3, help="Runs per scenario."),
-    track: str = typer.Option("text", help="text | voice"),
-    max_cost_inr: float = typer.Option(None, help="Hard spend cap for this run."),
-    out: str = typer.Option("runs/", help="Output directory."),
+    runs: int = typer.Option(None, help="Runs per scenario (default from run_defaults.yaml)."),
+    track: str = typer.Option(None, help="text | voice"),
+    simulator_model: str = typer.Option(None, help="Override the borrower simulator model."),
+    concurrency: int = typer.Option(None, help="Max concurrent calls."),
+    max_cost_inr: float = typer.Option(None, help="Hard spend cap (INR) for this run."),
+    out: str = typer.Option("runs", help="Output root directory."),
+    yes: bool = typer.Option(False, "--yes", help="Confirm a paid run over the limit."),
 ):
-    """Run an agent through scenarios, writing call logs (Phase 2)."""
-    _not_yet("Phase 2")
+    """Run an agent through scenarios, writing one call log per call (Phase 2)."""
+    from pathlib import Path
+
+    from .config import get_env
+    from .runs import (
+        RunResult,
+        load_agent_config,
+        load_defaults,
+        load_scenarios,
+        resolve_scenarios_path,
+        run_batch,
+    )
+    from .schemas import Track
+
+    defaults = load_defaults()
+    runs = runs if runs is not None else int(defaults.get("runs", 1))
+    track_val = track or defaults.get("track", "text")
+    concurrency = concurrency if concurrency is not None else int(defaults.get("concurrency", 4))
+    sim_model = simulator_model or defaults.get("simulator_model")
+    confirm_over = int(defaults.get("confirm_over", 30))
+    if max_cost_inr is None:
+        env_cap = get_env("FAIRCALL_MAX_COST_INR")
+        max_cost_inr = float(env_cap) if env_cap else None
+
+    if not sim_model:
+        typer.echo("No simulator_model set (configs/run_defaults.yaml or --simulator-model).")
+        raise typer.Exit(code=2)
+
+    try:
+        config = load_agent_config(agent)
+        spath = resolve_scenarios_path(scenarios)
+        scns = load_scenarios(spath)
+    except Exception as exc:  # noqa: BLE001 — report setup errors clearly
+        typer.echo(f"Setup error: {exc}")
+        raise typer.Exit(code=2) from exc
+
+    total_calls = len(scns) * runs
+    typer.echo(
+        f"Agent: {config.id} ({config.provider_model})\n"
+        f"Scenarios: {len(scns)} from {spath}  |  runs/scenario: {runs}  |  track: {track_val}\n"
+        f"Simulator: {sim_model}  |  concurrency: {concurrency}  |  total calls: {total_calls}"
+    )
+
+    # Paid-run confirmation gate (rule 7).
+    if total_calls > confirm_over and not yes:
+        typer.echo(
+            f"\nThis run makes {total_calls} paid calls (> {confirm_over}). "
+            f"Re-run with --yes to confirm" + (f" (cap ₹{max_cost_inr})." if max_cost_inr else ".")
+        )
+        raise typer.Exit(code=3)
+
+    result: RunResult = run_batch(
+        config,
+        scns,
+        simulator_model=sim_model,
+        runs=runs,
+        track=Track(track_val),
+        out_dir=Path(out),
+        concurrency=concurrency,
+        max_cost_inr=max_cost_inr,
+        scenarios_label=scenarios if scenarios in {"seeds", "build", "heldout"} else "adhoc",
+    )
+
+    typer.echo(
+        f"\nrun_id: {result.run_id}\n"
+        f"attempted: {result.attempted}  completed: {result.completed}  "
+        f"errored: {result.errored}  logs written: {result.logs_written}"
+        + (f"  resumed(skipped): {result.skipped_resumed}" if result.skipped_resumed else "")
+    )
+    typer.echo(f"total cost: ₹{result.total_cost_inr:.4f}  ->  {result.out_dir / 'logs'}")
+    if result.cost_capped:
+        typer.echo(f"STOPPED: cost cap ₹{max_cost_inr} reached.")
+    for e in result.errors:
+        typer.echo(f"  [error] {e}")
+
+    # Counts must match (rule 3).
+    reconciled = (
+        result.logs_written == result.attempted
+        and result.completed + result.errored == result.attempted
+    )
+    if not reconciled:
+        typer.echo("WARNING: counts do not reconcile.")
+        raise typer.Exit(code=1)
+    if result.errored:
+        raise typer.Exit(code=1)
 
 
 @app.command()

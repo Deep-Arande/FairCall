@@ -1,0 +1,9 @@
+# Defaults for `faircall run`. Override per-invocation with CLI flags.
+# The simulated borrower uses a fixed model at a fixed temperature (AGENTS.md §3).
+simulator_model: "gemini/gemini-1.5-flash"   # 🧑 confirm/replace exact model id
+runs: 3
+track: text
+concurrency: 4
+# A run touching more than this many (scenario x run) calls requires --yes
+# (the paid-run confirmation gate, AGENTS.md rule 7).
+confirm_over: 30

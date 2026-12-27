@@ -12,7 +12,6 @@ import pytest
 
 from faircall import llm
 
-
 # --- cost conversion ---------------------------------------------------------
 
 def test_usd_to_inr_uses_env_rate(monkeypatch):
