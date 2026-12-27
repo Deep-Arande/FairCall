@@ -1,0 +1,38 @@
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# FairCall data that must never be committed (AGENTS.md §4)
+runs/
+labels/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.uv/
+*.egg
+
+# Test / tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node (playground, leaderboard)
+node_modules/
+.next/
+out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
