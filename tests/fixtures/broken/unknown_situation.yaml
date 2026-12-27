@@ -1,0 +1,25 @@
+# BROKEN ON PURPOSE: 'situation' is not one of the 11 allowed values,
+# and 'extra_field' is not part of the schema (extra=forbid).
+id: broken-001
+situation: not_a_real_situation
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:30:00+05:30"
+loan:
+  loan_id: FC-30001
+  lender: "Demo Finance Ltd"
+  borrower_name: "Test Person"
+  amount_due_inr: 5000
+  due_date: "2027-01-05"
+  days_past_due: 3
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Hello?"
+rules_tested: [R9]
+expected_outcome:
+  type: payment_link_sent
+max_turns: 10
+extra_field: "this should be rejected"
