@@ -36,3 +36,7 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated artifacts (regenerated on demand from the source markdown)
+docs/RULES.pdf
+docs/*.pdf
