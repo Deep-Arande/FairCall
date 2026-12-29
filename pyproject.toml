@@ -1,0 +1,61 @@
+[project]
+name = "faircall"
+version = "0.0.1"
+description = "An open benchmark for RBI-compliance of AI loan-recovery voice agents in Hindi-English."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Deep Arande" }]
+keywords = ["benchmark", "llm", "collections", "rbi", "compliance", "voice-agent"]
+
+dependencies = [
+    "typer>=0.12",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "litellm>=1.44",
+    "python-dotenv>=1.0",
+    "httpx>=0.27",
+    "tenacity>=8.3",
+]
+
+[project.optional-dependencies]
+# Tracing / workflow (harness must run without these; FAIRCALL_LANGFUSE=0).
+langfuse = ["langfuse>=2.0"]
+# Metrics and stats.
+metrics = ["numpy>=1.26", "scikit-learn>=1.4", "jiwer>=3.0"]
+# Voice pipeline (Phase 7).
+voice = ["pipecat-ai>=0.0.40"]
+# Dev tooling.
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+    "black>=24.4",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+faircall = "faircall.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faircall"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra"
