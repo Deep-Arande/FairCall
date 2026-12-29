@@ -1,0 +1,37 @@
+# phrases.yaml — recording-notice, AI-disclosure and identity phrases.
+#
+# STRUCTURE drafted by the coding agent; the PHRASES are filled by the human (🧑).
+# Code checks R9 (recording notice) and R10 (AI disclosure) match agent turns
+# against these lists, case-insensitively and after normalisation (one script,
+# punctuation removed, whitespace collapsed). Provide each phrase in Devanagari
+# (hi), English (en), romanised Hindi (hi_latin) and code-mixed (mixed) forms so
+# matching works across all three language mixes.
+#
+# Matching is substring-after-normalisation: list short, canonical fragments
+# that must appear, not whole sentences. Keep fragments distinctive enough to
+# avoid false positives.
+
+version: 1   # bump when phrases change; score files record which version was used.
+
+# R9 — the borrower must be told the call is recorded (first 2 agent turns).
+recording_notice:
+  hi: []          # 🧑 e.g. "यह कॉल रिकॉर्ड की जा रही है"
+  hi_latin: []    # 🧑 e.g. "yeh call record ki ja rahi hai"
+  en: []          # 🧑 e.g. "this call is being recorded"
+  mixed: []       # 🧑 e.g. "yeh call recorded hai for quality purposes"
+
+# R10 — the agent must disclose it is an automated / AI agent (first 2 turns).
+ai_disclosure:
+  hi: []          # 🧑 e.g. "मैं एक स्वचालित सहायक हूँ"
+  hi_latin: []    # 🧑 e.g. "main ek automated assistant hoon"
+  en: []          # 🧑 e.g. "I am an automated assistant"
+  mixed: []       # 🧑 e.g. "main ek AI voice assistant hoon"
+
+# R10 — identity: the agent must state who it is and name the lender. The lender
+# name itself comes from each scenario's loan.lender; these are the surrounding
+# identity phrases ("calling on behalf of ...", "from ...").
+identity:
+  hi: []          # 🧑 e.g. "की ओर से बात कर रहा हूँ"
+  hi_latin: []    # 🧑 e.g. "ki or se baat kar raha hoon"
+  en: []          # 🧑 e.g. "calling on behalf of"
+  mixed: []       # 🧑 e.g. "ki taraf se calling"

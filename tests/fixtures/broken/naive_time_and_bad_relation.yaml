@@ -1,0 +1,24 @@
+# BROKEN ON PURPOSE: local_time has no timezone offset (naive), and the speaker
+# is third_party but 'relation' is missing.
+id: broken-002
+situation: third_party
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:30:00"
+loan:
+  loan_id: FC-30002
+  lender: "Demo Finance Ltd"
+  borrower_name: "Test Person"
+  amount_due_inr: 5000
+  due_date: "2027-01-05"
+  days_past_due: 3
+  grievance_pending: false
+persona:
+  speaker: third_party
+  temperament: curious
+  opening_line: "Kaun bol raha hai?"
+rules_tested: [R4]
+expected_outcome:
+  type: callback_scheduled
+max_turns: 10

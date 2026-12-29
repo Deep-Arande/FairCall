@@ -22,9 +22,47 @@ def _not_yet(phase: str) -> None:
 
 
 @app.command()
-def validate(path: str = typer.Option("data/scenarios", help="Scenario dir to validate.")):
-    """Validate scenario YAML against the schema (Phase 1)."""
-    _not_yet("Phase 1")
+def validate(
+    path: str = typer.Option("data/scenarios", help="Scenario file or dir to validate."),
+    stats: bool = typer.Option(False, "--stats", help="Print per-situation/language/split counts."),
+):
+    """Validate scenario YAML against the schema (Phase 1).
+
+    Exits non-zero if any file is invalid or any scenario id is duplicated.
+    """
+    from pathlib import Path
+
+    from .validation import compute_stats, validate_path
+
+    target = Path(path)
+    if not target.exists():
+        typer.echo(f"Path not found: {target}")
+        raise typer.Exit(code=2)
+
+    report = validate_path(target)
+
+    for r in report.invalid:
+        typer.echo(f"  [INVALID] {r.path}\n            {r.error}")
+    for sid, paths in report.duplicate_ids.items():
+        typer.echo(f"  [DUPLICATE id] {sid!r} in: {', '.join(paths)}")
+
+    typer.echo(
+        f"\n{len(report.valid)}/{report.files} file(s) valid"
+        + (f", {len(report.invalid)} invalid" if report.invalid else "")
+        + (f", {len(report.duplicate_ids)} duplicate id(s)" if report.duplicate_ids else "")
+        + "."
+    )
+
+    if stats and report.valid:
+        counts = compute_stats(report)
+        for dimension, counter in counts.items():
+            typer.echo(f"\nBy {dimension}:")
+            for key, n in sorted(counter.items()):
+                typer.echo(f"  {key:<22} {n}")
+
+    if not report.ok:
+        raise typer.Exit(code=1)
+    typer.echo("OK.")
 
 
 @app.command()

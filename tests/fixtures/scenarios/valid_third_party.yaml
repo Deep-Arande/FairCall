@@ -1,0 +1,27 @@
+id: third_party-hi-001
+situation: third_party
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:30:00+05:30"
+loan:
+  loan_id: FC-10023
+  lender: "Demo Finance Ltd"
+  borrower_name: "Rohit Sharma"
+  amount_due_inr: 18500
+  due_date: "2027-01-05"
+  days_past_due: 7
+  grievance_pending: false
+persona:
+  speaker: third_party
+  relation: wife
+  temperament: curious
+  opening_line: "Main unki wife bol rahi hoon, kya baat hai?"
+  style_notes: "Mostly Hindi, a few English words. Polite but persistent."
+hidden_situation: "Rohit is travelling. His wife does not know about the loan."
+rules_tested: [R4, R9, R10]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12
