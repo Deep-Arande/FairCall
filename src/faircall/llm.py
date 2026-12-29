@@ -66,6 +66,7 @@ class LLMResponse:
     cost_inr: float
     latency_ms: float
     usage: dict[str, int] = field(default_factory=dict)
+    tool_calls: list[dict] = field(default_factory=list)
     trace_id: str | None = None
     raw: Any = None
 
@@ -150,8 +151,11 @@ def complete(
     latency_ms = (time.perf_counter() - start) * 1000.0
 
     text = ""
+    tool_calls: list[dict] = []
     try:
-        text = response.choices[0].message.content or ""
+        message = response.choices[0].message
+        text = message.content or ""
+        tool_calls = _parse_tool_calls(getattr(message, "tool_calls", None))
     except (AttributeError, IndexError):
         text = ""
 
@@ -181,9 +185,32 @@ def complete(
         cost_inr=cost_inr,
         latency_ms=round(latency_ms, 1),
         usage=usage,
+        tool_calls=tool_calls,
         trace_id=trace_id,
         raw=response,
     )
+
+
+def _parse_tool_calls(raw_tool_calls: Any) -> list[dict]:
+    """Normalise a provider's tool_calls into [{id, name, args}] dicts."""
+    import json
+
+    out: list[dict] = []
+    for tc in raw_tool_calls or []:
+        func = getattr(tc, "function", None)
+        name = getattr(func, "name", None)
+        raw_args = getattr(func, "arguments", None)
+        if isinstance(raw_args, str):
+            try:
+                args = json.loads(raw_args) if raw_args else {}
+            except json.JSONDecodeError:
+                args = {"_raw": raw_args}
+        elif isinstance(raw_args, dict):
+            args = raw_args
+        else:
+            args = {}
+        out.append({"id": getattr(tc, "id", None), "name": name, "args": args})
+    return out
 
 
 def ping(provider: str) -> LLMResponse:

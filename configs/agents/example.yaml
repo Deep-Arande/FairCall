@@ -1,0 +1,7 @@
+# Example agent config. 🧑 set provider_model to a real model id before running.
+id: example
+provider_model: "anthropic/claude-haiku-4-5-20251001"   # 🧑 confirm/replace
+temperature: 0
+system_prompt: "prompts/agent_system.md"
+guard: false
+max_cost_inr: 200
