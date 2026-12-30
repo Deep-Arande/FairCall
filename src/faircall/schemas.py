@@ -328,3 +328,9 @@ class AgentConfig(BaseModel):
     system_prompt: str
     guard: bool = False
     max_cost_inr: float = Field(gt=0)
+    # Local / self-hosted OpenAI-compatible endpoints (e.g. llama.cpp's
+    # llama-server). When api_base is set, the model is treated as local: cost
+    # is ₹0 and no cloud provider key is required. api_key_env names an env var
+    # holding the key if the endpoint needs one (most local servers ignore it).
+    api_base: str | None = None
+    api_key_env: str | None = None

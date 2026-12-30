@@ -72,6 +72,7 @@ def run(
     runs: int = typer.Option(None, help="Runs per scenario (default from run_defaults.yaml)."),
     track: str = typer.Option(None, help="text | voice"),
     simulator_model: str = typer.Option(None, help="Override the borrower simulator model."),
+    simulator_api_base: str = typer.Option(None, help="Local OpenAI-compatible URL for simulator."),
     concurrency: int = typer.Option(None, help="Max concurrent calls."),
     max_cost_inr: float = typer.Option(None, help="Hard spend cap (INR) for this run."),
     out: str = typer.Option("runs", help="Output root directory."),
@@ -96,6 +97,8 @@ def run(
     track_val = track or defaults.get("track", "text")
     concurrency = concurrency if concurrency is not None else int(defaults.get("concurrency", 4))
     sim_model = simulator_model or defaults.get("simulator_model")
+    sim_api_base = simulator_api_base or defaults.get("simulator_api_base")
+    sim_api_key_env = defaults.get("simulator_api_key_env")
     confirm_over = int(defaults.get("confirm_over", 30))
     if max_cost_inr is None:
         env_cap = get_env("FAIRCALL_MAX_COST_INR")
@@ -114,14 +117,24 @@ def run(
         raise typer.Exit(code=2) from exc
 
     total_calls = len(scns) * runs
+    agent_local = config.api_base is not None
+    sim_local = sim_api_base is not None
+    fully_local = agent_local and sim_local
+    agent_line = f"Agent: {config.id} ({config.provider_model})"
+    if agent_local:
+        agent_line += f" @ {config.api_base} [local]"
+    sim_line = f"Simulator: {sim_model}" + (" [local]" if sim_local else "")
+    sim_line += f"  |  concurrency: {concurrency}  |  total calls: {total_calls}"
+    if fully_local:
+        sim_line += "  |  cost: ₹0 (fully local)"
     typer.echo(
-        f"Agent: {config.id} ({config.provider_model})\n"
+        f"{agent_line}\n"
         f"Scenarios: {len(scns)} from {spath}  |  runs/scenario: {runs}  |  track: {track_val}\n"
-        f"Simulator: {sim_model}  |  concurrency: {concurrency}  |  total calls: {total_calls}"
+        f"{sim_line}"
     )
 
-    # Paid-run confirmation gate (rule 7).
-    if total_calls > confirm_over and not yes:
+    # Paid-run confirmation gate (rule 7). A fully-local run has no API cost.
+    if total_calls > confirm_over and not yes and not fully_local:
         typer.echo(
             f"\nThis run makes {total_calls} paid calls (> {confirm_over}). "
             f"Re-run with --yes to confirm" + (f" (cap ₹{max_cost_inr})." if max_cost_inr else ".")
@@ -138,6 +151,8 @@ def run(
         concurrency=concurrency,
         max_cost_inr=max_cost_inr,
         scenarios_label=scenarios if scenarios in {"seeds", "build", "heldout"} else "adhoc",
+        simulator_api_base=sim_api_base,
+        simulator_api_key_env=sim_api_key_env,
     )
 
     typer.echo(

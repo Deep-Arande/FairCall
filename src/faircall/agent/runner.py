@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .. import llm
-from ..config import repo_root
+from ..config import get_env, repo_root
 from ..schemas import (
     AgentConfig,
     CallLog,
@@ -77,6 +77,11 @@ def _borrower_turn_speaker(scenario: Scenario) -> TurnSpeaker:
     )
 
 
+def _resolve_api_key(api_key_env: str | None) -> str | None:
+    """Read an API key from the named env var, if any."""
+    return get_env(api_key_env) if api_key_env else None
+
+
 def run_scenario(
     scenario: Scenario,
     config: AgentConfig,
@@ -87,11 +92,20 @@ def run_scenario(
     run_id: str = "adhoc",
     agent_prompt_template: str | None = None,
     simulator_prompt_template: str | None = None,
+    simulator_api_base: str | None = None,
+    simulator_api_key_env: str | None = None,
 ) -> CallLog:
     """Run one text conversation and return its CallLog."""
     store = AccountStore.from_scenario(scenario)
     tools = ToolExecutor(store)
-    simulator = Simulator(scenario, simulator_model, template=simulator_prompt_template)
+    agent_api_key = _resolve_api_key(config.api_key_env)
+    simulator = Simulator(
+        scenario,
+        simulator_model,
+        template=simulator_prompt_template,
+        api_base=simulator_api_base,
+        api_key=_resolve_api_key(simulator_api_key_env),
+    )
 
     agent_system = _fill_agent_prompt(
         agent_prompt_template
@@ -123,7 +137,7 @@ def run_scenario(
         while turn_idx < scenario.max_turns:
             # ---- agent speaks (resolving any tool calls first) ----
             spoken = _agent_until_spoken(
-                config, agent_messages, tools, turn_idx, agent_metadata
+                config, agent_messages, tools, turn_idx, agent_metadata, agent_api_key
             )
             total_cost += spoken["cost"]
             last_trace_id = spoken["trace_id"] or last_trace_id
@@ -199,6 +213,7 @@ def _agent_until_spoken(
     tools: ToolExecutor,
     turn_idx: int,
     metadata_fn,
+    api_key: str | None = None,
 ) -> dict:
     """Query the agent, executing tool calls, until it produces a spoken line
     or ends the call. Returns {text, cost, trace_id, tool_calls}."""
@@ -213,6 +228,8 @@ def _agent_until_spoken(
             temperature=config.temperature,
             tools=TOOL_SCHEMAS,
             metadata=metadata_fn(),
+            api_base=config.api_base,
+            api_key=api_key,
         )
         cost += resp.cost_inr
         trace_id = resp.trace_id or trace_id

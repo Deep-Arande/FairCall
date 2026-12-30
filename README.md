@@ -32,6 +32,28 @@ uv run pytest
 model, latency and cost (INR). If Langfuse keys are set and `FAIRCALL_LANGFUSE=1`,
 each call also appears as a Langfuse trace.
 
+## Local / open-weight models
+
+FairCall benchmarks **local open-weight models** (via llama.cpp's `llama-server`
+or any OpenAI-compatible server) exactly like cloud models — same scenarios, same
+scoring. An agent config just points at the local endpoint:
+
+```yaml
+# configs/agents/qwen-local.yaml
+provider_model: "openai/qwen3.5-4b"      # "openai/" = OpenAI-compatible format
+api_base: "http://127.0.0.1:8080/v1"     # your local llama.cpp server
+```
+
+Local calls cost ₹0 and need no cloud key. Start your server, then:
+
+```bash
+faircall run --agent configs/agents/qwen-local.yaml --scenarios seeds --runs 1
+```
+
+On a small GPU, run the agent and the judge **sequentially** (scoring is a
+separate step), and keep the borrower simulator on a cloud model during the call.
+See [docs/dev-notes/local-llm-support.md](docs/dev-notes/local-llm-support.md).
+
 ## Rules & regulation
 
 The authoritative rule text and RBI paragraph references live in `RULES.md`
