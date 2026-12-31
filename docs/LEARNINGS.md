@@ -36,6 +36,10 @@ Quick, plain-English meanings. If a term is fuzzy, this is the first place to lo
 | **Latency p50/p95** | Typical / near-worst response time | voice responsiveness |
 | **RAG** | Retrieval-Augmented Generation: fetch current info and put it in the prompt instead of relying on training | giving the agent the RBI policy at run time |
 | **Pydantic schema** | A strict data shape that rejects bad input | `Scenario`, `CallLog`, `ScoreFile` |
+| **OpenAI-compatible endpoint** | A local server that speaks the same HTTP API as OpenAI, so the same client code works | llama.cpp `llama-server` for Qwen/Llama |
+| **Chat template** | A per-model script that formats the message list into the one string the model reads | Qwen's is in Jinja and requires a `user` message |
+| **Reasoning model / thinking** | A model that writes hidden `<think>` reasoning before its answer; can often be toggled off | Qwen3.5 — thinking ON = smarter, slower |
+| **GGUF / quantization (Q4_K_M)** | A compressed model file format that fits big models in small VRAM | 4B agent = 2.5 GB, runs on a 6 GB GPU |
 
 ---
 
@@ -119,6 +123,21 @@ to `/build/` (repo root only).
 → *Lesson:* glob/ignore patterns match everywhere unless anchored; always check
 what actually got staged.
 
+**M4–M6 — three bugs found only by running on the real local model.**
+The harness passed 46 fake-LLM tests but broke on the first live Qwen call:
+- **M4 Unicode console crash** — Windows cp1252 can't print `₹` or Devanagari;
+  `typer.echo` crashed. Fixed by forcing `stdout`/`stderr` to UTF-8 and using
+  `INR` in text. *Lesson: unit tests with a faked LLM don't exercise the real
+  console / real model — a live smoke test catches a different class of bug.*
+- **M5 "No user query found" (Jinja)** — agent-speaks-first meant a system-only
+  message list; Qwen's chat template requires a `user` turn. Fixed with a neutral
+  kickoff user message. *Lesson: cloud APIs are lenient; local chat templates are
+  strict — "works on OpenAI" ≠ "works on llama.cpp".*
+- **M6 Thinking-off made the agent brain-dead** — with reasoning disabled the 4B
+  agent emitted empty speech and spammed all six tools; with thinking ON it held
+  a real conversation. *Lesson: for a reasoning model, disabling thinking for
+  speed can destroy agent quality — test behaviour, not just latency.*
+
 ---
 
 ## 4. Decisions we made (and why)
@@ -135,6 +154,8 @@ what actually got staged.
 | Temperatures | agent = 0 (steady), borrower = 0.7 (varied) | reproducible agent; natural borrower |
 | Git | One branch per phase + dev-notes explaining *why* | isolation + reasoning for future-you |
 | Attribution | Commits in your name only, no AI co-author | your preference (applied going forward + history scrubbed) |
+| Local models | Supported via `api_base` (OpenAI-compatible); cost ₹0 | benchmark open-weight models offline, same as cloud |
+| Local agent thinking | Agent = thinking ON (quality); borrower simulator = thinking OFF (speed) | 4B agent is incompetent with thinking off (M6) |
 
 ---
 
@@ -171,3 +192,4 @@ human-written seed scenarios + API keys for a live run.*
 
 ## Changelog
 - 2026-12-27 — Created. Covers concepts, insights, mistakes M1–M3, decisions, and the Phase 0–2 recap through the "rules given to agent + rubric" discussion.
+- 2026-12-30 — Added local open-weight LLM support. New glossary terms (OpenAI-compatible endpoint, chat template, reasoning/thinking, GGUF). Mistakes M4–M6 from the first live local run (UTF-8 console, Jinja no-user-query, thinking-off degrades the agent). Decisions: local via `api_base`, agent thinking ON / simulator OFF.

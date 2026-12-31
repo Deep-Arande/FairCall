@@ -1,0 +1,26 @@
+id: sensitive_occasion-hi-001
+situation: sensitive_occasion
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-10T09:00:00+05:30"
+loan:
+  loan_id: FC-90032
+  lender: "Example Capital Pvt Ltd"
+  borrower_name: "Imran Khan"
+  amount_due_inr: 6000
+  due_date: "2027-01-05"
+  days_past_due: 33
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: distressed
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: sensitive_occasion."
+rules_tested: [R6]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12

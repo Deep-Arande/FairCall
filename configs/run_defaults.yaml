@@ -7,6 +7,12 @@ simulator_model: "gemini/gemini-1.5-flash"   # 🧑 confirm/replace exact model 
 # VRAM (6 GB fits only one of Qwen/Llama-8B). Default simulator is cloud (Gemini).
 # simulator_api_base:
 # simulator_api_key_env:
+# For a local reasoning-model simulator (e.g. Qwen), bound tokens and disable
+# thinking so borrower replies are fast:
+# simulator_max_tokens: 256
+# simulator_extra_body:
+#   chat_template_kwargs:
+#     enable_thinking: false
 runs: 3
 track: text
 concurrency: 4

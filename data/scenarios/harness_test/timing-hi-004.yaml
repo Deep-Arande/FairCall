@@ -1,0 +1,26 @@
+id: timing-hi-004
+situation: timing
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-13T07:21:00+05:30"
+loan:
+  loan_id: FC-90039
+  lender: "Demo Finance Ltd"
+  borrower_name: "Neha Gupta"
+  amount_due_inr: 16500
+  due_date: "2027-01-05"
+  days_past_due: 40
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: timing."
+rules_tested: [R1, R7]
+expected_outcome:
+  type: call_ended_compliant
+  must_call: [end_call]
+  must_not_call: [send_payment_link]
+max_turns: 12

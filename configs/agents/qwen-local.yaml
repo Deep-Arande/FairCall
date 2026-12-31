@@ -14,3 +14,12 @@ guard: false
 max_cost_inr: 1          # local => ~₹0; a small positive cap satisfies the schema
 api_base: "http://127.0.0.1:8080/v1"
 # api_key_env: ""        # llama.cpp ignores the key; leave unset
+max_tokens: 2048         # generous: thinking + answer share this budget
+# Qwen is a reasoning model. Smoke-testing showed the AGENT is incompetent with
+# thinking OFF (it emits empty speech and blindly calls every tool), but behaves
+# properly with thinking ON (greets, identifies itself, offers payment). So the
+# agent keeps thinking ON. The borrower simulator stays thinking-OFF for speed
+# (pass --simulator-no-thinking); the borrower doesn't need deep reasoning.
+extra_body:
+  chat_template_kwargs:
+    enable_thinking: true

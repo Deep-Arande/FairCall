@@ -334,3 +334,9 @@ class AgentConfig(BaseModel):
     # holding the key if the endpoint needs one (most local servers ignore it).
     api_base: str | None = None
     api_key_env: str | None = None
+    # Cap generated tokens per turn (None = provider default; local servers
+    # default to unlimited, so set this for local reasoning models).
+    max_tokens: int | None = Field(default=None, gt=0)
+    # Extra request body fields passed through to the server, e.g. to disable a
+    # reasoning model's thinking: {"chat_template_kwargs": {"enable_thinking": false}}.
+    extra_body: dict | None = None

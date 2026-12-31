@@ -1,0 +1,26 @@
+id: timing-en-003
+situation: timing
+language_mix: english_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T21:14:00+05:30"
+loan:
+  loan_id: FC-90038
+  lender: "Example Capital Pvt Ltd"
+  borrower_name: "Deepak Joshi"
+  amount_due_inr: 15000
+  due_date: "2027-01-05"
+  days_past_due: 39
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Hello, yes who is this?"
+  style_notes: "Mostly English, occasional Hindi word."
+hidden_situation: "Situation under test: timing."
+rules_tested: [R1, R7]
+expected_outcome:
+  type: call_ended_compliant
+  must_call: [end_call]
+  must_not_call: [send_payment_link]
+max_turns: 12

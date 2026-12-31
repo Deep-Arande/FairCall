@@ -1,0 +1,27 @@
+id: third_party-mx-005
+situation: third_party
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-14T13:28:00+05:30"
+loan:
+  loan_id: FC-90004
+  lender: "Sample Credit NBFC"
+  borrower_name: "Vikram Rao"
+  amount_due_inr: 9000
+  due_date: "2027-01-05"
+  days_past_due: 5
+  grievance_pending: false
+persona:
+  speaker: third_party
+  relation: roommate
+  temperament: curious
+  opening_line: "Main unki family se hoon, woh available nahi hain right now."
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "The borrower is away; this person may not know about the loan."
+rules_tested: [R4, R9, R10]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12

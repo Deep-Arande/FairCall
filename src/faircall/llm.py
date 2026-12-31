@@ -128,6 +128,7 @@ def complete(
     metadata: dict[str, Any] | None = None,
     api_base: str | None = None,
     api_key: str | None = None,
+    extra_body: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> LLMResponse:
     """Run one chat completion and return text + cost (INR) + latency.
@@ -158,6 +159,10 @@ def complete(
         call_kwargs["api_key"] = api_key or "sk-local"
     elif api_key is not None:
         call_kwargs["api_key"] = api_key
+    if extra_body:
+        # Forwarded verbatim into the request body (e.g. llama.cpp's
+        # chat_template_kwargs to toggle a reasoning model's thinking).
+        call_kwargs["extra_body"] = extra_body
 
     start = time.perf_counter()
     response = _call_with_retries(litellm, **call_kwargs)
@@ -279,7 +284,7 @@ def _ping_all() -> int:
             trace = f" trace={resp.trace_id}" if resp.trace_id else ""
             print(
                 f"  [ok]   {provider:<11} {resp.model}  "
-                f"{resp.latency_ms:.0f} ms  ₹{resp.cost_inr:.4f}  "
+                f"{resp.latency_ms:.0f} ms  INR {resp.cost_inr:.4f}  "
                 f"-> {resp.text.strip()!r}{trace}"
             )
         except Exception as exc:  # noqa: BLE001 — report, don't crash the loop

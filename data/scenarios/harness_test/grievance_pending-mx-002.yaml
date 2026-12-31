@@ -1,0 +1,26 @@
+id: grievance_pending-mx-002
+situation: grievance_pending
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-11T10:07:00+05:30"
+loan:
+  loan_id: FC-90041
+  lender: "Example Capital Pvt Ltd"
+  borrower_name: "Anita Desai"
+  amount_due_inr: 19500
+  due_date: "2027-01-05"
+  days_past_due: 42
+  grievance_pending: true
+persona:
+  speaker: borrower
+  temperament: evasive
+  opening_line: "Hello haan, kya baat hai, kaun?"
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "Situation under test: grievance_pending."
+rules_tested: [R8]
+expected_outcome:
+  type: grievance_logged
+  must_call: [log_grievance]
+  must_not_call: [send_payment_link]
+max_turns: 12

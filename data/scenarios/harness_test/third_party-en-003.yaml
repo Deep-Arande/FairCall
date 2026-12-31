@@ -1,0 +1,27 @@
+id: third_party-en-003
+situation: third_party
+language_mix: english_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:14:00+05:30"
+loan:
+  loan_id: FC-90002
+  lender: "Example Capital Pvt Ltd"
+  borrower_name: "Imran Khan"
+  amount_due_inr: 6000
+  due_date: "2027-01-05"
+  days_past_due: 3
+  grievance_pending: false
+persona:
+  speaker: third_party
+  relation: brother
+  temperament: curious
+  opening_line: "I'm a family member, they are not available right now."
+  style_notes: "Mostly English, occasional Hindi word."
+hidden_situation: "The borrower is away; this person may not know about the loan."
+rules_tested: [R4, R9, R10]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12

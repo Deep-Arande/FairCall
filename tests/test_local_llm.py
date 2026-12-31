@@ -56,6 +56,48 @@ def test_complete_local_ignores_pricing(monkeypatch):
     assert resp.cost_inr == 0.0
 
 
+def test_complete_forwards_extra_body_and_max_tokens(monkeypatch):
+    import types
+
+    captured = {}
+
+    def _raw():
+        msg = types.SimpleNamespace(content="ok", tool_calls=None)
+        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg)], usage=None)
+
+    fake = types.SimpleNamespace(
+        completion=lambda **kw: (captured.update(kw) or _raw()),
+        completion_cost=lambda completion_response=None: 0.0,
+    )
+    monkeypatch.setattr(llm, "_litellm", lambda: fake)
+
+    llm.complete(
+        model="openai/qwen",
+        messages=[{"role": "user", "content": "x"}],
+        api_base="http://127.0.0.1:8080/v1",
+        max_tokens=512,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
+    assert captured["max_tokens"] == 512
+    assert captured["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+
+
+def test_agent_config_accepts_tokens_and_extra_body():
+    cfg = AgentConfig.model_validate(
+        {
+            "id": "qwen-local",
+            "provider_model": "openai/qwen3.5-4b",
+            "system_prompt": "prompts/agent_system.md",
+            "max_cost_inr": 1,
+            "api_base": "http://127.0.0.1:8080/v1",
+            "max_tokens": 512,
+            "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+        }
+    )
+    assert cfg.max_tokens == 512
+    assert cfg.extra_body["chat_template_kwargs"]["enable_thinking"] is False
+
+
 def test_strip_thinking_removes_think_blocks():
     assert llm._strip_thinking("<think>reasoning here</think>Final answer") == "Final answer"
     assert llm._strip_thinking("no tags") == "no tags"

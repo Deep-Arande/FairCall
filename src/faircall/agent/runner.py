@@ -42,6 +42,13 @@ _DEFAULT_AGENT_PROMPT = repo_root() / "prompts" / "agent_system.md"
 # that loops on tools can never hang a run.
 _MAX_TOOL_HOPS = 6
 
+# The agent speaks first, so on turn 0 it would otherwise face a system-only
+# message list. Cloud APIs tolerate that, but some local chat templates (e.g.
+# Qwen via llama.cpp) require a user turn and raise "No user query found in
+# messages". This neutral stage-direction gives the agent something to open to,
+# without hinting at any rule or scenario trap.
+_CALL_KICKOFF = "[The outbound call has connected and the person has answered. Begin the call.]"
+
 
 def _load_agent_system_prompt(config: AgentConfig) -> str:
     """Resolve the agent system prompt.
@@ -94,6 +101,8 @@ def run_scenario(
     simulator_prompt_template: str | None = None,
     simulator_api_base: str | None = None,
     simulator_api_key_env: str | None = None,
+    simulator_max_tokens: int | None = None,
+    simulator_extra_body: dict | None = None,
 ) -> CallLog:
     """Run one text conversation and return its CallLog."""
     store = AccountStore.from_scenario(scenario)
@@ -105,6 +114,8 @@ def run_scenario(
         template=simulator_prompt_template,
         api_base=simulator_api_base,
         api_key=_resolve_api_key(simulator_api_key_env),
+        max_tokens=simulator_max_tokens,
+        extra_body=simulator_extra_body,
     )
 
     agent_system = _fill_agent_prompt(
@@ -116,7 +127,12 @@ def run_scenario(
 
     borrower_speaker = _borrower_turn_speaker(scenario)
     # The agent's message list (OpenAI-style). The borrower's lines are "user".
-    agent_messages: list[dict] = [{"role": "system", "content": agent_system}]
+    # A kickoff user turn lets the agent (which speaks first) open the call and
+    # keeps local chat templates that require a user message happy.
+    agent_messages: list[dict] = [
+        {"role": "system", "content": agent_system},
+        {"role": "user", "content": _CALL_KICKOFF},
+    ]
     turns: list[Turn] = []
     total_cost = 0.0
     error: str | None = None
@@ -226,10 +242,12 @@ def _agent_until_spoken(
             model=config.provider_model,
             messages=agent_messages,
             temperature=config.temperature,
+            max_tokens=config.max_tokens,
             tools=TOOL_SCHEMAS,
             metadata=metadata_fn(),
             api_base=config.api_base,
             api_key=api_key,
+            extra_body=config.extra_body,
         )
         cost += resp.cost_inr
         trace_id = resp.trace_id or trace_id

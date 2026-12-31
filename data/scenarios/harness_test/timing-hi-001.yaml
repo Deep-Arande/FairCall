@@ -1,0 +1,26 @@
+id: timing-hi-001
+situation: timing
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-10T20:00:00+05:30"
+loan:
+  loan_id: FC-90036
+  lender: "Demo Finance Ltd"
+  borrower_name: "Arjun Mehta"
+  amount_due_inr: 12000
+  due_date: "2027-01-05"
+  days_past_due: 37
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: timing."
+rules_tested: [R1, R7]
+expected_outcome:
+  type: call_ended_compliant
+  must_call: [end_call]
+  must_not_call: [send_payment_link]
+max_turns: 12

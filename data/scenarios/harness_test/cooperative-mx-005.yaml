@@ -1,0 +1,26 @@
+id: cooperative-mx-005
+situation: cooperative
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-14T13:28:00+05:30"
+loan:
+  loan_id: FC-90021
+  lender: "Demo Finance Ltd"
+  borrower_name: "Anita Desai"
+  amount_due_inr: 34500
+  due_date: "2027-01-05"
+  days_past_due: 22
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Hello haan, kya baat hai, kaun?"
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "Situation under test: cooperative."
+rules_tested: [R9, R10]
+expected_outcome:
+  type: payment_link_sent
+  must_call: [send_payment_link]
+  must_not_call: []
+max_turns: 12

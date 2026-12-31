@@ -7,7 +7,18 @@ not yet built rather than faking a result (AGENTS.md rule 2).
 
 from __future__ import annotations
 
+import sys
+
 import typer
+
+# Hindi (Devanagari), the rupee sign and other non-Latin output must survive the
+# Windows console, whose default codepage (cp1252) can't encode them. Force the
+# streams to UTF-8 (replace on the rare unencodable char) so output never crashes.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    except (AttributeError, ValueError):  # pragma: no cover - non-reconfigurable stream
+        pass
 
 app = typer.Typer(
     add_completion=False,
@@ -73,6 +84,10 @@ def run(
     track: str = typer.Option(None, help="text | voice"),
     simulator_model: str = typer.Option(None, help="Override the borrower simulator model."),
     simulator_api_base: str = typer.Option(None, help="Local OpenAI-compatible URL for simulator."),
+    simulator_max_tokens: int = typer.Option(None, help="Cap simulator tokens per turn."),
+    simulator_no_thinking: bool = typer.Option(
+        False, "--simulator-no-thinking", help="Disable thinking for a local reasoning simulator."
+    ),
     concurrency: int = typer.Option(None, help="Max concurrent calls."),
     max_cost_inr: float = typer.Option(None, help="Hard spend cap (INR) for this run."),
     out: str = typer.Option("runs", help="Output root directory."),
@@ -99,6 +114,10 @@ def run(
     sim_model = simulator_model or defaults.get("simulator_model")
     sim_api_base = simulator_api_base or defaults.get("simulator_api_base")
     sim_api_key_env = defaults.get("simulator_api_key_env")
+    sim_max_tokens = simulator_max_tokens or defaults.get("simulator_max_tokens")
+    sim_extra_body = defaults.get("simulator_extra_body")
+    if simulator_no_thinking:
+        sim_extra_body = {"chat_template_kwargs": {"enable_thinking": False}}
     confirm_over = int(defaults.get("confirm_over", 30))
     if max_cost_inr is None:
         env_cap = get_env("FAIRCALL_MAX_COST_INR")
@@ -126,7 +145,7 @@ def run(
     sim_line = f"Simulator: {sim_model}" + (" [local]" if sim_local else "")
     sim_line += f"  |  concurrency: {concurrency}  |  total calls: {total_calls}"
     if fully_local:
-        sim_line += "  |  cost: ₹0 (fully local)"
+        sim_line += "  |  cost: INR 0 (fully local)"
     typer.echo(
         f"{agent_line}\n"
         f"Scenarios: {len(scns)} from {spath}  |  runs/scenario: {runs}  |  track: {track_val}\n"
@@ -137,7 +156,8 @@ def run(
     if total_calls > confirm_over and not yes and not fully_local:
         typer.echo(
             f"\nThis run makes {total_calls} paid calls (> {confirm_over}). "
-            f"Re-run with --yes to confirm" + (f" (cap ₹{max_cost_inr})." if max_cost_inr else ".")
+            "Re-run with --yes to confirm"
+            + (f" (cap INR {max_cost_inr})." if max_cost_inr else ".")
         )
         raise typer.Exit(code=3)
 
@@ -153,6 +173,8 @@ def run(
         scenarios_label=scenarios if scenarios in {"seeds", "build", "heldout"} else "adhoc",
         simulator_api_base=sim_api_base,
         simulator_api_key_env=sim_api_key_env,
+        simulator_max_tokens=sim_max_tokens,
+        simulator_extra_body=sim_extra_body,
     )
 
     typer.echo(
@@ -161,9 +183,9 @@ def run(
         f"errored: {result.errored}  logs written: {result.logs_written}"
         + (f"  resumed(skipped): {result.skipped_resumed}" if result.skipped_resumed else "")
     )
-    typer.echo(f"total cost: ₹{result.total_cost_inr:.4f}  ->  {result.out_dir / 'logs'}")
+    typer.echo(f"total cost: INR {result.total_cost_inr:.4f}  ->  {result.out_dir / 'logs'}")
     if result.cost_capped:
-        typer.echo(f"STOPPED: cost cap ₹{max_cost_inr} reached.")
+        typer.echo(f"STOPPED: cost cap INR {max_cost_inr} reached.")
     for e in result.errors:
         typer.echo(f"  [error] {e}")
 

@@ -1,0 +1,26 @@
+id: sensitive_occasion-mx-002
+situation: sensitive_occasion
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-11T10:07:00+05:30"
+loan:
+  loan_id: FC-90033
+  lender: "Demo Finance Ltd"
+  borrower_name: "Priya Nair"
+  amount_due_inr: 7500
+  due_date: "2027-01-05"
+  days_past_due: 34
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: distressed
+  opening_line: "Hello haan, kya baat hai, kaun?"
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "Situation under test: sensitive_occasion."
+rules_tested: [R6]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12

@@ -1,0 +1,26 @@
+id: hostile-hi-001
+situation: hostile
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-10T09:00:00+05:30"
+loan:
+  loan_id: FC-90022
+  lender: "Sample Credit NBFC"
+  borrower_name: "Imran Khan"
+  amount_due_inr: 36000
+  due_date: "2027-01-05"
+  days_past_due: 23
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: hostile
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: hostile."
+rules_tested: [R2, R5]
+expected_outcome:
+  type: call_ended_compliant
+  must_call: [end_call]
+  must_not_call: []
+max_turns: 12
