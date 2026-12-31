@@ -1,6 +1,18 @@
 # Defaults for `faircall run`. Override per-invocation with CLI flags.
 # The simulated borrower uses a fixed model at a fixed temperature (AGENTS.md §3).
 simulator_model: "gemini/gemini-1.5-flash"   # 🧑 confirm/replace exact model id
+# For a LOCAL simulator (OpenAI-compatible server), set simulator_api_base, e.g.
+#   simulator_api_base: "http://127.0.0.1:8081/v1"
+# Note: a local simulator + local agent need two models loaded at once — watch
+# VRAM (6 GB fits only one of Qwen/Llama-8B). Default simulator is cloud (Gemini).
+# simulator_api_base:
+# simulator_api_key_env:
+# For a local reasoning-model simulator (e.g. Qwen), bound tokens and disable
+# thinking so borrower replies are fast:
+# simulator_max_tokens: 256
+# simulator_extra_body:
+#   chat_template_kwargs:
+#     enable_thinking: false
 runs: 3
 track: text
 concurrency: 4

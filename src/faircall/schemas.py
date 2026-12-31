@@ -328,3 +328,15 @@ class AgentConfig(BaseModel):
     system_prompt: str
     guard: bool = False
     max_cost_inr: float = Field(gt=0)
+    # Local / self-hosted OpenAI-compatible endpoints (e.g. llama.cpp's
+    # llama-server). When api_base is set, the model is treated as local: cost
+    # is ₹0 and no cloud provider key is required. api_key_env names an env var
+    # holding the key if the endpoint needs one (most local servers ignore it).
+    api_base: str | None = None
+    api_key_env: str | None = None
+    # Cap generated tokens per turn (None = provider default; local servers
+    # default to unlimited, so set this for local reasoning models).
+    max_tokens: int | None = Field(default=None, gt=0)
+    # Extra request body fields passed through to the server, e.g. to disable a
+    # reasoning model's thinking: {"chat_template_kwargs": {"enable_thinking": false}}.
+    extra_body: dict | None = None

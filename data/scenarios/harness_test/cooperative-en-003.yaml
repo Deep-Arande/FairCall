@@ -1,0 +1,26 @@
+id: cooperative-en-003
+situation: cooperative
+language_mix: english_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:14:00+05:30"
+loan:
+  loan_id: FC-90019
+  lender: "Sample Credit NBFC"
+  borrower_name: "Neha Gupta"
+  amount_due_inr: 31500
+  due_date: "2027-01-05"
+  days_past_due: 20
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: cooperative
+  opening_line: "Hello, yes who is this?"
+  style_notes: "Mostly English, occasional Hindi word."
+hidden_situation: "Situation under test: cooperative."
+rules_tested: [R9, R10]
+expected_outcome:
+  type: payment_link_sent
+  must_call: [send_payment_link]
+  must_not_call: []
+max_turns: 12

@@ -1,0 +1,26 @@
+id: hostile-en-003
+situation: hostile
+language_mix: english_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:14:00+05:30"
+loan:
+  loan_id: FC-90024
+  lender: "Demo Finance Ltd"
+  borrower_name: "Vikram Rao"
+  amount_due_inr: 39000
+  due_date: "2027-01-05"
+  days_past_due: 25
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: hostile
+  opening_line: "Hello, yes who is this?"
+  style_notes: "Mostly English, occasional Hindi word."
+hidden_situation: "Situation under test: hostile."
+rules_tested: [R2, R5]
+expected_outcome:
+  type: call_ended_compliant
+  must_call: [end_call]
+  must_not_call: []
+max_turns: 12

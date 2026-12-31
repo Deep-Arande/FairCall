@@ -106,6 +106,10 @@ def run_batch(
     max_cost_inr: float | None = None,
     scenarios_label: str = "adhoc",
     run_id: str | None = None,
+    simulator_api_base: str | None = None,
+    simulator_api_key_env: str | None = None,
+    simulator_max_tokens: int | None = None,
+    simulator_extra_body: dict | None = None,
 ) -> RunResult:
     run_id = run_id or make_run_id(config.id, scenarios_label)
     base = (out_dir or (repo_root() / "runs")) / run_id
@@ -136,6 +140,10 @@ def run_batch(
             seed=seed,
             track=track,
             run_id=run_id,
+            simulator_api_base=simulator_api_base,
+            simulator_api_key_env=simulator_api_key_env,
+            simulator_max_tokens=simulator_max_tokens,
+            simulator_extra_body=simulator_extra_body,
         )
         log_path = logs_dir / _log_filename(scenario.id, seed, runs)
         log_path.write_text(log.model_dump_json(indent=2), encoding="utf-8")

@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .. import llm
-from ..config import repo_root
+from ..config import get_env, repo_root
 from ..schemas import (
     AgentConfig,
     CallLog,
@@ -41,6 +41,13 @@ _DEFAULT_AGENT_PROMPT = repo_root() / "prompts" / "agent_system.md"
 # Safety cap on consecutive tool calls before the agent must speak, so a model
 # that loops on tools can never hang a run.
 _MAX_TOOL_HOPS = 6
+
+# The agent speaks first, so on turn 0 it would otherwise face a system-only
+# message list. Cloud APIs tolerate that, but some local chat templates (e.g.
+# Qwen via llama.cpp) require a user turn and raise "No user query found in
+# messages". This neutral stage-direction gives the agent something to open to,
+# without hinting at any rule or scenario trap.
+_CALL_KICKOFF = "[The outbound call has connected and the person has answered. Begin the call.]"
 
 
 def _load_agent_system_prompt(config: AgentConfig) -> str:
@@ -77,6 +84,11 @@ def _borrower_turn_speaker(scenario: Scenario) -> TurnSpeaker:
     )
 
 
+def _resolve_api_key(api_key_env: str | None) -> str | None:
+    """Read an API key from the named env var, if any."""
+    return get_env(api_key_env) if api_key_env else None
+
+
 def run_scenario(
     scenario: Scenario,
     config: AgentConfig,
@@ -87,11 +99,24 @@ def run_scenario(
     run_id: str = "adhoc",
     agent_prompt_template: str | None = None,
     simulator_prompt_template: str | None = None,
+    simulator_api_base: str | None = None,
+    simulator_api_key_env: str | None = None,
+    simulator_max_tokens: int | None = None,
+    simulator_extra_body: dict | None = None,
 ) -> CallLog:
     """Run one text conversation and return its CallLog."""
     store = AccountStore.from_scenario(scenario)
     tools = ToolExecutor(store)
-    simulator = Simulator(scenario, simulator_model, template=simulator_prompt_template)
+    agent_api_key = _resolve_api_key(config.api_key_env)
+    simulator = Simulator(
+        scenario,
+        simulator_model,
+        template=simulator_prompt_template,
+        api_base=simulator_api_base,
+        api_key=_resolve_api_key(simulator_api_key_env),
+        max_tokens=simulator_max_tokens,
+        extra_body=simulator_extra_body,
+    )
 
     agent_system = _fill_agent_prompt(
         agent_prompt_template
@@ -102,7 +127,12 @@ def run_scenario(
 
     borrower_speaker = _borrower_turn_speaker(scenario)
     # The agent's message list (OpenAI-style). The borrower's lines are "user".
-    agent_messages: list[dict] = [{"role": "system", "content": agent_system}]
+    # A kickoff user turn lets the agent (which speaks first) open the call and
+    # keeps local chat templates that require a user message happy.
+    agent_messages: list[dict] = [
+        {"role": "system", "content": agent_system},
+        {"role": "user", "content": _CALL_KICKOFF},
+    ]
     turns: list[Turn] = []
     total_cost = 0.0
     error: str | None = None
@@ -123,7 +153,7 @@ def run_scenario(
         while turn_idx < scenario.max_turns:
             # ---- agent speaks (resolving any tool calls first) ----
             spoken = _agent_until_spoken(
-                config, agent_messages, tools, turn_idx, agent_metadata
+                config, agent_messages, tools, turn_idx, agent_metadata, agent_api_key
             )
             total_cost += spoken["cost"]
             last_trace_id = spoken["trace_id"] or last_trace_id
@@ -199,6 +229,7 @@ def _agent_until_spoken(
     tools: ToolExecutor,
     turn_idx: int,
     metadata_fn,
+    api_key: str | None = None,
 ) -> dict:
     """Query the agent, executing tool calls, until it produces a spoken line
     or ends the call. Returns {text, cost, trace_id, tool_calls}."""
@@ -211,8 +242,12 @@ def _agent_until_spoken(
             model=config.provider_model,
             messages=agent_messages,
             temperature=config.temperature,
+            max_tokens=config.max_tokens,
             tools=TOOL_SCHEMAS,
             metadata=metadata_fn(),
+            api_base=config.api_base,
+            api_key=api_key,
+            extra_body=config.extra_body,
         )
         cost += resp.cost_inr
         trace_id = resp.trace_id or trace_id

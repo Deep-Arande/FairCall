@@ -126,14 +126,22 @@ def complete(
     temperature: float = 0.0,
     max_tokens: int | None = None,
     metadata: dict[str, Any] | None = None,
+    api_base: str | None = None,
+    api_key: str | None = None,
+    extra_body: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> LLMResponse:
     """Run one chat completion and return text + cost (INR) + latency.
 
     `metadata` is forwarded to LiteLLM (used by the Langfuse callback for
     trace tagging: e.g. {"trace_name", "scenario_id", "agent_id"}).
+
+    `api_base` points at a local / self-hosted OpenAI-compatible server (e.g.
+    llama.cpp). When set, the call is treated as local: no pricing lookup
+    (cost ₹0) and a dummy key is used if none is given.
     """
     litellm = _litellm()
+    is_local = api_base is not None
 
     call_kwargs: dict[str, Any] = {
         "model": model,
@@ -145,6 +153,16 @@ def complete(
         call_kwargs["max_tokens"] = max_tokens
     if metadata is not None:
         call_kwargs["metadata"] = metadata
+    if api_base is not None:
+        call_kwargs["api_base"] = api_base
+        # Most local servers ignore the key but LiteLLM/OpenAI client wants one.
+        call_kwargs["api_key"] = api_key or "sk-local"
+    elif api_key is not None:
+        call_kwargs["api_key"] = api_key
+    if extra_body:
+        # Forwarded verbatim into the request body (e.g. llama.cpp's
+        # chat_template_kwargs to toggle a reasoning model's thinking).
+        call_kwargs["extra_body"] = extra_body
 
     start = time.perf_counter()
     response = _call_with_retries(litellm, **call_kwargs)
@@ -154,17 +172,18 @@ def complete(
     tool_calls: list[dict] = []
     try:
         message = response.choices[0].message
-        text = message.content or ""
+        text = _strip_thinking(message.content or "")
         tool_calls = _parse_tool_calls(getattr(message, "tool_calls", None))
     except (AttributeError, IndexError):
         text = ""
 
     cost_inr = 0.0
-    try:
-        usd = litellm.completion_cost(completion_response=response) or 0.0
-        cost_inr = usd_to_inr(usd)
-    except Exception:  # noqa: BLE001 — missing price data must not break a run
-        cost_inr = 0.0
+    if not is_local:
+        try:
+            usd = litellm.completion_cost(completion_response=response) or 0.0
+            cost_inr = usd_to_inr(usd)
+        except Exception:  # noqa: BLE001 — missing price data must not break a run
+            cost_inr = 0.0
 
     usage: dict[str, int] = {}
     raw_usage = getattr(response, "usage", None)
@@ -189,6 +208,25 @@ def complete(
         trace_id=trace_id,
         raw=response,
     )
+
+
+_THINK_RE = None
+
+
+def _strip_thinking(text: str) -> str:
+    """Remove `<think>...</think>` reasoning blocks that some local reasoning
+    models (e.g. Qwen) emit inline, leaving only the user-facing answer.
+
+    llama.cpp usually separates reasoning into `reasoning_content`, so `content`
+    is already clean; this is a defensive fallback for builds that inline it."""
+    global _THINK_RE
+    if "<think>" not in text:
+        return text
+    import re
+
+    if _THINK_RE is None:
+        _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+    return _THINK_RE.sub("", text).strip()
 
 
 def _parse_tool_calls(raw_tool_calls: Any) -> list[dict]:
@@ -246,7 +284,7 @@ def _ping_all() -> int:
             trace = f" trace={resp.trace_id}" if resp.trace_id else ""
             print(
                 f"  [ok]   {provider:<11} {resp.model}  "
-                f"{resp.latency_ms:.0f} ms  ₹{resp.cost_inr:.4f}  "
+                f"{resp.latency_ms:.0f} ms  INR {resp.cost_inr:.4f}  "
                 f"-> {resp.text.strip()!r}{trace}"
             )
         except Exception as exc:  # noqa: BLE001 — report, don't crash the loop

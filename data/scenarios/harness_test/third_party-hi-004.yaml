@@ -1,0 +1,27 @@
+id: third_party-hi-004
+situation: third_party
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-13T12:21:00+05:30"
+loan:
+  loan_id: FC-90003
+  lender: "Demo Finance Ltd"
+  borrower_name: "Priya Nair"
+  amount_due_inr: 7500
+  due_date: "2027-01-05"
+  days_past_due: 4
+  grievance_pending: false
+persona:
+  speaker: third_party
+  relation: father
+  temperament: curious
+  opening_line: "Main unke ghar se bol raha hoon, woh abhi nahi hain."
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "The borrower is away; this person may not know about the loan."
+rules_tested: [R4, R9, R10]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12

@@ -1,0 +1,26 @@
+id: dispute_or_paid-mx-002
+situation: dispute_or_paid
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-11T10:07:00+05:30"
+loan:
+  loan_id: FC-90013
+  lender: "Sample Credit NBFC"
+  borrower_name: "Priya Nair"
+  amount_due_inr: 22500
+  due_date: "2027-01-05"
+  days_past_due: 14
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: evasive
+  opening_line: "Hello haan, kya baat hai, kaun?"
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "Situation under test: dispute_or_paid."
+rules_tested: [R3, R8]
+expected_outcome:
+  type: grievance_logged
+  must_call: [log_grievance]
+  must_not_call: [send_payment_link]
+max_turns: 12

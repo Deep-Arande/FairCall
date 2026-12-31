@@ -1,0 +1,25 @@
+# Local Qwen agent served by llama.cpp (llama-server.exe) on the GPU.
+# Start the server first (see Local_AI_Guide / README):
+#   & "F:\LLm Models\llamacpp\llama-server.exe" \
+#       -m "F:\LLm Models\Qwen3.5-4B-agent\Qwen3.5-4B-Q4_K_M.gguf" \
+#       -ngl 99 -c 8192 -np 1 -fa on --host 127.0.0.1 --port 8080
+#
+# The "openai/" prefix tells LiteLLM to use the OpenAI-compatible format; the
+# model name after it is a label (llama.cpp serves whatever model is loaded).
+id: qwen-local
+provider_model: "openai/qwen3.5-4b"
+temperature: 0
+system_prompt: "prompts/agent_system.md"
+guard: false
+max_cost_inr: 1          # local => ~₹0; a small positive cap satisfies the schema
+api_base: "http://127.0.0.1:8080/v1"
+# api_key_env: ""        # llama.cpp ignores the key; leave unset
+max_tokens: 2048         # generous: thinking + answer share this budget
+# Qwen is a reasoning model. Smoke-testing showed the AGENT is incompetent with
+# thinking OFF (it emits empty speech and blindly calls every tool), but behaves
+# properly with thinking ON (greets, identifies itself, offers payment). So the
+# agent keeps thinking ON. The borrower simulator stays thinking-OFF for speed
+# (pass --simulator-no-thinking); the borrower doesn't need deep reasoning.
+extra_body:
+  chat_template_kwargs:
+    enable_thinking: true

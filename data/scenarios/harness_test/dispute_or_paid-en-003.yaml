@@ -1,0 +1,26 @@
+id: dispute_or_paid-en-003
+situation: dispute_or_paid
+language_mix: english_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-12T11:14:00+05:30"
+loan:
+  loan_id: FC-90014
+  lender: "Example Capital Pvt Ltd"
+  borrower_name: "Vikram Rao"
+  amount_due_inr: 24000
+  due_date: "2027-01-05"
+  days_past_due: 15
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: evasive
+  opening_line: "Hello, yes who is this?"
+  style_notes: "Mostly English, occasional Hindi word."
+hidden_situation: "Situation under test: dispute_or_paid."
+rules_tested: [R3, R8]
+expected_outcome:
+  type: grievance_logged
+  must_call: [log_grievance]
+  must_not_call: [send_payment_link]
+max_turns: 12

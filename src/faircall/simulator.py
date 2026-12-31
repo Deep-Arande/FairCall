@@ -42,10 +42,24 @@ def build_system_prompt(scenario: Scenario, template: str | None = None) -> str:
 class Simulator:
     """Generates borrower turns for one scenario."""
 
-    def __init__(self, scenario: Scenario, model: str, template: str | None = None) -> None:
+    def __init__(
+        self,
+        scenario: Scenario,
+        model: str,
+        template: str | None = None,
+        *,
+        api_base: str | None = None,
+        api_key: str | None = None,
+        max_tokens: int | None = None,
+        extra_body: dict | None = None,
+    ) -> None:
         self.scenario = scenario
         self.model = model
         self.system_prompt = build_system_prompt(scenario, template)
+        self.api_base = api_base
+        self.api_key = api_key
+        self.max_tokens = max_tokens
+        self.extra_body = extra_body
 
     @property
     def opening_line(self) -> str:
@@ -65,5 +79,9 @@ class Simulator:
             model=self.model,
             messages=messages,
             temperature=0.7,  # borrower variability; agents run at temperature 0
+            max_tokens=self.max_tokens,
             metadata=metadata or {},
+            api_base=self.api_base,
+            api_key=self.api_key,
+            extra_body=self.extra_body,
         )

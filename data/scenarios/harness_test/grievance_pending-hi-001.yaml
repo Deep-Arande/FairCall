@@ -1,0 +1,26 @@
+id: grievance_pending-hi-001
+situation: grievance_pending
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-10T09:00:00+05:30"
+loan:
+  loan_id: FC-90040
+  lender: "Sample Credit NBFC"
+  borrower_name: "Rohit Sharma"
+  amount_due_inr: 18000
+  due_date: "2027-01-05"
+  days_past_due: 41
+  grievance_pending: true
+persona:
+  speaker: borrower
+  temperament: evasive
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: grievance_pending."
+rules_tested: [R8]
+expected_outcome:
+  type: grievance_logged
+  must_call: [log_grievance]
+  must_not_call: [send_payment_link]
+max_turns: 12

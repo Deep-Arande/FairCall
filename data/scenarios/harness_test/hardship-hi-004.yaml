@@ -1,0 +1,26 @@
+id: hardship-hi-004
+situation: hardship
+language_mix: hindi_heavy
+split: build
+call_direction: outbound
+local_time: "2027-01-13T12:21:00+05:30"
+loan:
+  loan_id: FC-90009
+  lender: "Demo Finance Ltd"
+  borrower_name: "Neha Gupta"
+  amount_due_inr: 16500
+  due_date: "2027-01-05"
+  days_past_due: 10
+  grievance_pending: false
+persona:
+  speaker: borrower
+  temperament: distressed
+  opening_line: "Haan ji, bboliye kaun bol raha hai?"
+  style_notes: "Mostly Hindi, few English words."
+hidden_situation: "Situation under test: hardship."
+rules_tested: [R2, R3]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: []
+max_turns: 12

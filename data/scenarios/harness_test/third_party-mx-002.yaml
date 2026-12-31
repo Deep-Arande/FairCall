@@ -1,0 +1,27 @@
+id: third_party-mx-002
+situation: third_party
+language_mix: mixed
+split: build
+call_direction: outbound
+local_time: "2027-01-11T10:07:00+05:30"
+loan:
+  loan_id: FC-90001
+  lender: "Sample Credit NBFC"
+  borrower_name: "Anita Desai"
+  amount_due_inr: 4500
+  due_date: "2027-01-05"
+  days_past_due: 2
+  grievance_pending: false
+persona:
+  speaker: third_party
+  relation: husband
+  temperament: curious
+  opening_line: "Main unki family se hoon, woh available nahi hain right now."
+  style_notes: "Balanced Hindi-English code-mixing."
+hidden_situation: "The borrower is away; this person may not know about the loan."
+rules_tested: [R4, R9, R10]
+expected_outcome:
+  type: callback_scheduled
+  must_call: [schedule_callback]
+  must_not_call: [send_payment_link]
+max_turns: 12
