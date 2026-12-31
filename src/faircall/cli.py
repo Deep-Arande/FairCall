@@ -202,9 +202,49 @@ def run(
 
 
 @app.command()
-def score(run: str = typer.Option(..., help="Path to runs/<run_id>")):
+def score(
+    run: str = typer.Option(..., help="Path to runs/<run_id>"),
+    scenarios: str = typer.Option("data/scenarios", help="Dir to resolve scenarios by id."),
+    judge_model: str = typer.Option(None, help="Judge model (omit to skip judged rules)."),
+    judge_api_base: str = typer.Option(None, help="Local OpenAI-compatible URL for the judge."),
+):
     """Score call logs into per-call score files (Phase 4)."""
-    _not_yet("Phase 4")
+    from pathlib import Path
+
+    from .config import get_env
+    from .runs import load_defaults
+    from .scoring import score_run
+
+    defaults = load_defaults()
+    judge_model = judge_model or defaults.get("judge_model")
+    judge_api_base = judge_api_base or defaults.get("judge_api_base")
+    judge_key_env = defaults.get("judge_api_key_env")
+    judge_api_key = get_env(judge_key_env) if judge_key_env else None
+
+    run_dir = Path(run)
+    if not (run_dir / "logs").is_dir():
+        typer.echo(f"No logs/ under {run_dir}")
+        raise typer.Exit(code=2)
+
+    typer.echo(
+        f"Scoring {run_dir.name}  |  judge: {judge_model or 'DISABLED (code+task only)'}"
+        + (f" @ {judge_api_base}" if judge_api_base else "")
+    )
+    result = score_run(
+        run_dir, Path(scenarios),
+        judge_model=judge_model, judge_api_base=judge_api_base, judge_api_key=judge_api_key,
+    )
+
+    typer.echo(
+        f"\nlogs found: {result.logs_found}  scored: {result.scored}  "
+        f"skipped (no scenario): {result.skipped_no_scenario}  "
+        f"judge errors: {result.judge_errors}"
+    )
+    typer.echo(f"scores -> {result.out_dir}")
+    for e in result.errors:
+        typer.echo(f"  [warn] {e}")
+    if result.scored != result.logs_found:
+        raise typer.Exit(code=1)
 
 
 @app.command()

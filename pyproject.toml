@@ -55,6 +55,12 @@ select = ["E", "F", "I", "W", "UP", "B"]
 # Typer uses function calls in argument defaults by design.
 extend-immutable-calls = ["typer.Argument", "typer.Option"]
 
+[tool.ruff.lint.per-file-ignores]
+# Number-word lookup tables (Devanagari + romanised) are data; wrapping hurts them.
+"src/faircall/scorer/text.py" = ["E501"]
+# Test fixtures use long inline transcript strings; readability over width here.
+"tests/**" = ["E501"]
+
 [tool.black]
 line-length = 100
 target-version = ["py311"]
